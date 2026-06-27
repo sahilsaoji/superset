@@ -19,16 +19,16 @@ from datetime import datetime, timedelta
 from typing import Any, Optional
 from uuid import UUID, uuid3
 
-from flask import current_app, Flask, has_app_context
+from flask import Flask
 from flask_caching import BaseCache
 from sqlalchemy.exc import SQLAlchemyError
 
 from superset import db
 from superset.key_value.exceptions import KeyValueCreateFailedError
 from superset.key_value.types import (
+    JsonKeyValueCodec,
     KeyValueCodec,
     KeyValueResource,
-    PickleKeyValueCodec,
 )
 from superset.key_value.utils import get_uuid_namespace
 from superset.utils.decorators import transaction
@@ -55,16 +55,7 @@ class SupersetMetastoreCache(BaseCache):
     ) -> BaseCache:
         seed = config.get("CACHE_KEY_PREFIX", "")
         kwargs["namespace"] = get_uuid_namespace(seed, app)
-        codec = config.get("CODEC") or PickleKeyValueCodec()
-        if (
-            has_app_context()
-            and not current_app.debug
-            and isinstance(codec, PickleKeyValueCodec)
-        ):
-            logger.warning(
-                "Using PickleKeyValueCodec with SupersetMetastoreCache may be unsafe, "
-                "use at your own risk."
-            )
+        codec = config.get("CODEC") or JsonKeyValueCodec()
         kwargs["codec"] = codec
         return cls(*args, **kwargs)
 
