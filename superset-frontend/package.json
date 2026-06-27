@@ -88,7 +88,8 @@
     "test-loud": "cross-env NODE_ENV=test NODE_OPTIONS=\"--max-old-space-size=8192\" jest --max-workers=80%",
     "type": "cross-env NODE_OPTIONS=\"--max-old-space-size=8192\" tsc --noEmit",
     "update-maps": "cd plugins/legacy-plugin-chart-country-map/scripts && jupyter nbconvert --to notebook --execute --inplace --allow-errors --ExecutePreprocessor.timeout=1200 'Country Map GeoJSON Generator.ipynb'",
-    "validate-release": "../RELEASING/validate_this_release.sh"
+    "validate-release": "../RELEASING/validate_this_release.sh",
+    "postinstall": "node -e \"var f='node_modules/js-yaml-loader/index.js',s=require('fs');if(s.existsSync(f)){s.writeFileSync(f,s.readFileSync(f,'utf8').replace(/yaml\\.safeLoadAll/g,'yaml.loadAll'))}\""
   },
   "browserslist": [
     "last 3 chrome versions",
