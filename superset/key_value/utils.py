@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from hashlib import md5
 from secrets import token_urlsafe
 from typing import Any
 from uuid import UUID, uuid3
@@ -84,22 +83,6 @@ def decode_permalink_id(key: str, salt: str) -> int:
     raise KeyValueParseKeyError(_("Invalid permalink key"))
 
 
-def _uuid_namespace_from_md5(seed: str) -> UUID:
-    """Generate UUID namespace from MD5 hash (legacy compatibility).
-
-    The MD5 path is retained only for backwards compatibility with namespaces
-    generated before SHA-256 became the default. It is deprecated and should not
-    be selected for new deployments; prefer the SHA-256 generator instead.
-    """
-    logger.warning(
-        "The 'md5' HASH_ALGORITHM is deprecated and retained only for "
-        "backwards compatibility; prefer 'sha256' for namespace generation."
-    )
-    md5_obj = md5()  # noqa: S324
-    md5_obj.update(seed.encode("utf-8"))
-    return UUID(md5_obj.hexdigest())
-
-
 def _uuid_namespace_from_sha256(seed: str) -> UUID:
     """Generate UUID namespace from SHA-256 hash (first 16 bytes)."""
     sha256_obj = hashlib.sha256()
@@ -110,7 +93,6 @@ def _uuid_namespace_from_sha256(seed: str) -> UUID:
 
 # UUID namespace generator dispatch table
 _UUID_NAMESPACE_GENERATORS = {
-    "md5": _uuid_namespace_from_md5,
     "sha256": _uuid_namespace_from_sha256,
 }
 
