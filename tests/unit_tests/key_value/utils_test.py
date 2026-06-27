@@ -62,18 +62,6 @@ def test_random_key_rejects_weak_entropy(nbytes: int) -> None:
         random_key(nbytes)
 
 
-def test_uuid_namespace_from_md5_warns(caplog) -> None:
-    """The deprecated MD5 namespace path emits a deprecation warning."""
-    import logging
-
-    from superset.key_value.utils import _uuid_namespace_from_md5
-
-    with caplog.at_level(logging.WARNING):
-        _uuid_namespace_from_md5("seed")
-
-    assert any("deprecated" in record.message.lower() for record in caplog.records)
-
-
 @pytest.mark.parametrize(
     "key,expected_filter",
     [
@@ -108,10 +96,9 @@ def test_decode_permalink_id_invalid() -> None:
 @pytest.mark.parametrize(
     "algorithm,seed,expected_uuid",
     [
-        ("md5", "test_seed", UUID("d81a8c4d-6522-9513-525d-6a5cef1c7c9d")),
         ("sha256", "test_seed", UUID("4504d44d-861b-6919-7db1-d95e47344234")),
     ],
-    ids=["md5", "sha256"],
+    ids=["sha256"],
 )
 def test_get_uuid_namespace(algorithm, seed, expected_uuid) -> None:
     """Test UUID namespace generation with different algorithms."""
@@ -150,10 +137,9 @@ def test_get_uuid_namespace_different_seeds() -> None:
 @pytest.mark.parametrize(
     "algorithm,seed,expected_uuid",
     [
-        ("md5", "test_seed", UUID("d81a8c4d-6522-9513-525d-6a5cef1c7c9d")),
         ("sha256", "test_seed", UUID("4504d44d-861b-6919-7db1-d95e47344234")),
     ],
-    ids=["md5", "sha256"],
+    ids=["sha256"],
 )
 def test_get_uuid_namespace_with_algorithm(algorithm, seed, expected_uuid) -> None:
     """Test UUID namespace generation with explicit algorithm."""
@@ -164,19 +150,18 @@ def test_get_uuid_namespace_with_algorithm(algorithm, seed, expected_uuid) -> No
     assert namespace == expected_uuid
 
 
-def test_get_uuid_namespace_with_algorithm_different_results() -> None:
-    """Test that MD5 and SHA-256 produce different UUIDs for same seed."""
+def test_get_uuid_namespace_with_algorithm_md5_unsupported() -> None:
+    """Test that MD5 is no longer supported for UUID namespace generation."""
     from superset.key_value.utils import get_uuid_namespace_with_algorithm
 
-    namespace_md5 = get_uuid_namespace_with_algorithm("test_seed", "md5")
-    namespace_sha256 = get_uuid_namespace_with_algorithm("test_seed", "sha256")
-    assert namespace_md5 != namespace_sha256
+    with pytest.raises(ValueError, match="Unsupported hash algorithm"):
+        get_uuid_namespace_with_algorithm("test_seed", "md5")
 
 
 @pytest.mark.parametrize(
     "algorithm",
-    ["md5", "sha256"],
-    ids=["md5", "sha256"],
+    ["sha256"],
+    ids=["sha256"],
 )
 def test_get_deterministic_uuid_with_algorithm(algorithm) -> None:
     """Test deterministic UUID generation with explicit algorithm."""
@@ -190,25 +175,23 @@ def test_get_deterministic_uuid_with_algorithm(algorithm) -> None:
     assert uuid_1 == uuid_2
 
 
-def test_get_deterministic_uuid_different_algorithms() -> None:
-    """Test that different algorithms produce different UUIDs."""
+def test_get_deterministic_uuid_md5_unsupported() -> None:
+    """Test that MD5 is no longer supported for deterministic UUID generation."""
     from superset.key_value.utils import get_deterministic_uuid_with_algorithm
 
     payload = {"key": "value", "number": 123}
 
-    uuid_md5 = get_deterministic_uuid_with_algorithm("salt", payload, "md5")
-    uuid_sha256 = get_deterministic_uuid_with_algorithm("salt", payload, "sha256")
-    assert uuid_md5 != uuid_sha256
+    with pytest.raises(ValueError, match="Unsupported hash algorithm"):
+        get_deterministic_uuid_with_algorithm("salt", payload, "md5")
 
 
 @pytest.mark.parametrize(
     "config_value,expected_fallbacks",
     [
-        (["md5"], ["md5"]),
-        (["md5", "sha256"], ["md5", "sha256"]),
+        (["sha256"], ["sha256"]),
         ([], []),
     ],
-    ids=["single_fallback", "multiple_fallbacks", "no_fallbacks"],
+    ids=["single_fallback", "no_fallbacks"],
 )
 def test_get_fallback_algorithms(config_value, expected_fallbacks) -> None:
     """Test getting fallback algorithms from config."""

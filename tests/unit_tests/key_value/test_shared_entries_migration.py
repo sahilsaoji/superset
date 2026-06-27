@@ -20,50 +20,8 @@ from unittest.mock import MagicMock, patch
 from uuid import uuid3
 
 
-def test_get_shared_value_fallback_to_md5() -> None:
-    """Test that get_shared_value falls back to MD5 when SHA-256 doesn't find entry."""
-    from superset.key_value.shared_entries import get_shared_value
-    from superset.key_value.types import SharedKey
-    from superset.key_value.utils import get_uuid_namespace_with_algorithm
-
-    key = SharedKey.DASHBOARD_PERMALINK_SALT
-    expected_value = "test_salt_value_12345"
-
-    # Calculate what the MD5 UUID would be
-    namespace_md5 = get_uuid_namespace_with_algorithm("", "md5")
-    uuid_md5 = uuid3(namespace_md5, key)
-
-    # Mock KeyValueDAO to simulate MD5 entry exists, SHA-256 doesn't
-    mock_dao = MagicMock()
-
-    def mock_get_value(resource, uuid_key, codec):
-        # Only return value if UUID matches MD5 version
-        if uuid_key == uuid_md5:
-            return expected_value
-        return None
-
-    mock_dao.get_value.side_effect = mock_get_value
-
-    # Mock current_app to use SHA-256 with MD5 fallback
-    mock_app = MagicMock()
-    mock_app.config = {
-        "HASH_ALGORITHM": "sha256",
-        "HASH_ALGORITHM_FALLBACKS": ["md5"],
-    }
-
-    with patch("superset.key_value.shared_entries.KeyValueDAO", mock_dao):
-        with patch("superset.key_value.utils.current_app", mock_app):
-            result = get_shared_value(key)
-
-    # Should have found the MD5 entry
-    assert result == expected_value
-
-    # Should have called get_value twice (SHA-256 first, then MD5)
-    assert mock_dao.get_value.call_count == 2
-
-
-def test_get_shared_value_no_fallback_when_md5() -> None:
-    """Test get_shared_value with MD5 primary and MD5 in fallbacks."""
+def test_get_shared_value_no_fallback_returns_none() -> None:
+    """Test that get_shared_value returns None when entry not found and no fallbacks."""
     from superset.key_value.shared_entries import get_shared_value
     from superset.key_value.types import SharedKey
 
@@ -73,12 +31,40 @@ def test_get_shared_value_no_fallback_when_md5() -> None:
     mock_dao = MagicMock()
     mock_dao.get_value.return_value = None
 
-    # Mock current_app to use MD5 with MD5 fallback (same algorithm)
-    # This would cause 2 lookups if fallback included same algorithm
+    # No fallbacks configured
     mock_app = MagicMock()
     mock_app.config = {
-        "HASH_ALGORITHM": "md5",
-        "HASH_ALGORITHM_FALLBACKS": ["md5"],  # Fallback is same as primary
+        "HASH_ALGORITHM": "sha256",
+        "HASH_ALGORITHM_FALLBACKS": [],
+    }
+
+    with patch("superset.key_value.shared_entries.KeyValueDAO", mock_dao):
+        with patch("superset.key_value.utils.current_app", mock_app):
+            result = get_shared_value(key)
+
+    # Should return None (not found)
+    assert result is None
+
+    # Should have called get_value once (primary only, no fallbacks)
+    assert mock_dao.get_value.call_count == 1
+
+
+def test_get_shared_value_sha256_with_sha256_fallback() -> None:
+    """Test get_shared_value with SHA-256 primary and SHA-256 in fallbacks."""
+    from superset.key_value.shared_entries import get_shared_value
+    from superset.key_value.types import SharedKey
+
+    key = SharedKey.DASHBOARD_PERMALINK_SALT
+
+    # Mock KeyValueDAO to return None (entry not found)
+    mock_dao = MagicMock()
+    mock_dao.get_value.return_value = None
+
+    # SHA-256 primary with SHA-256 fallback (same algorithm)
+    mock_app = MagicMock()
+    mock_app.config = {
+        "HASH_ALGORITHM": "sha256",
+        "HASH_ALGORITHM_FALLBACKS": ["sha256"],
     }
 
     with patch("superset.key_value.shared_entries.KeyValueDAO", mock_dao):
@@ -89,7 +75,6 @@ def test_get_shared_value_no_fallback_when_md5() -> None:
     assert result is None
 
     # Should have called get_value twice (primary + fallback, even though same algo)
-    # This is expected behavior with current implementation
     assert mock_dao.get_value.call_count == 2
 
 
@@ -168,7 +153,7 @@ def test_get_shared_value_finds_sha256_first() -> None:
     mock_app = MagicMock()
     mock_app.config = {
         "HASH_ALGORITHM": "sha256",
-        "HASH_ALGORITHM_FALLBACKS": ["md5"],
+        "HASH_ALGORITHM_FALLBACKS": [],
     }
 
     with patch("superset.key_value.shared_entries.KeyValueDAO", mock_dao):
