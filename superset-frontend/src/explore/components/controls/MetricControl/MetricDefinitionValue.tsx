@@ -26,7 +26,7 @@ import { savedMetricType as SavedMetricTypeDef } from './types';
 interface MetricDefinitionValueProps {
   option: AdhocMetric | SavedMetricTypeDef | string;
   index: number;
-  onMetricEdit?: (newMetric: Metric, oldMetric: Metric) => void;
+  onMetricEdit: (newMetric: Metric, oldMetric: Metric) => void;
   onRemoveMetric?: (index: number) => void;
   onMoveLabel?: (dragIndex: number, hoverIndex: number) => void;
   onDropLabel?: () => void;
@@ -84,8 +84,7 @@ export default function MetricDefinitionValue({
       datasourceWarningMessage,
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return <AdhocMetricOption {...(metricOptionProps as any)} />;
+    return <AdhocMetricOption {...metricOptionProps} />;
   }
   return null;
 }
