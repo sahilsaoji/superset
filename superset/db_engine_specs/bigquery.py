@@ -1095,6 +1095,53 @@ class BigQueryEngineSpec(BaseEngineSpec):  # pylint: disable=too-many-public-met
         ]
 
     @classmethod
+    def get_function_names(cls, database: Database) -> list[str]:
+        """
+        Get a list of user-defined function names from BigQuery.
+
+        BigQuery exposes UDFs through ``INFORMATION_SCHEMA.ROUTINES``, which
+        requires a fully-qualified reference including project and dataset.
+        Built-in functions are not enumerable via SQL in BigQuery; only
+        user-defined routines stored in a dataset are returned.
+
+        :param database: The database to get functions for
+        :return: A list of function names usable in the database
+        """
+        catalog = cls.get_default_catalog(database)
+        schema = cls.get_default_schema(database, catalog)
+
+        if not schema:
+            return []
+
+        escaped_schema = schema.replace("`", "``")
+        if catalog:
+            escaped_catalog = catalog.replace("`", "``")
+            routines_ref = (
+                f"`{escaped_catalog}.{escaped_schema}.INFORMATION_SCHEMA.ROUTINES`"
+            )
+        else:
+            routines_ref = f"`{escaped_schema}.INFORMATION_SCHEMA.ROUTINES`"
+
+        query = f"""
+        SELECT routine_name
+        FROM {routines_ref}
+        WHERE routine_type = 'FUNCTION'
+        """  # noqa: S608
+
+        try:
+            with database.get_raw_connection(catalog=catalog, schema=schema) as conn:
+                cursor = conn.cursor()
+                cursor.execute(query)
+                return [row[0] for row in cursor.fetchall()]
+        except Exception:  # pylint: disable=broad-except
+            logger.warning(
+                "Unable to fetch function names for schema %s",
+                schema,
+                exc_info=True,
+            )
+            return []
+
+    @classmethod
     def parse_error_exception(cls, exception: Exception) -> Exception:
         try:
             return type(exception)(str(exception).splitlines()[0].strip())
