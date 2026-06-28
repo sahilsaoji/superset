@@ -54,8 +54,8 @@ const useFilterFocusHighlightStyles = (chartId: number) => {
 
   const highlightedFilterId =
     nativeFilters?.focusedFilterId || nativeFilters?.hoveredFilterId;
-  const highlightedChartCustomizationId = (nativeFilters as any)
-    ?.hoveredChartCustomizationId;
+  const highlightedChartCustomizationId =
+    nativeFilters?.hoveredChartCustomizationId;
 
   if (!highlightedFilterId && !highlightedChartCustomizationId) {
     return EMPTY;
