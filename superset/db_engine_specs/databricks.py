@@ -16,6 +16,7 @@
 # under the License.
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from typing import Any, Callable, TYPE_CHECKING, TypedDict, Union
 
@@ -38,12 +39,15 @@ from superset.db_engine_specs.base import (
 )
 from superset.db_engine_specs.hive import HiveEngineSpec
 from superset.errors import ErrorLevel, SupersetError, SupersetErrorType
+from superset.extensions import cache_manager
 from superset.utils import json
 from superset.utils.core import get_user_agent, QuerySource
 from superset.utils.network import is_hostname_valid, is_port_open
 
 if TYPE_CHECKING:
     from superset.models.core import Database
+
+logger = logging.getLogger(__name__)
 
 
 try:
@@ -449,6 +453,8 @@ class DatabricksNativeEngineSpec(DatabricksDynamicBaseEngineSpec):
     drivers = {"connector": "Native all-purpose driver"}
     default_driver = "connector"
 
+    _show_functions_column = "function"
+
     parameters_schema = DatabricksNativeSchema()
     properties_schema = DatabricksNativePropertiesSchema()
 
@@ -583,6 +589,41 @@ class DatabricksNativeEngineSpec(DatabricksDynamicBaseEngineSpec):
         inspector: Inspector,
     ) -> set[str]:
         return {catalog for (catalog,) in inspector.bind.execute(text("SHOW CATALOGS"))}
+
+    @classmethod
+    @cache_manager.cache.memoize()
+    def get_function_names(cls, database: Database) -> list[str]:
+        """
+        Get a list of function names that are able to be called on the database.
+        Used for SQL Lab autocomplete.
+
+        :param database: The database to get functions for
+        :return: A list of function names usable in the database
+        """
+        try:
+            df = database.get_df("SHOW FUNCTIONS")
+            if cls._show_functions_column in df:
+                return df[cls._show_functions_column].tolist()
+
+            columns = df.columns.values.tolist()
+            logger.error(
+                "Payload from `SHOW FUNCTIONS` has the incorrect format. "
+                "Expected column `%s`, found: %s.",
+                cls._show_functions_column,
+                ", ".join(columns),
+                exc_info=True,
+            )
+            if len(columns) == 1:
+                return df[columns[0]].tolist()
+        except Exception as ex:  # pylint: disable=broad-except
+            logger.error(
+                "Query `SHOW FUNCTIONS` failed: %s.",
+                str(ex),
+                exc_info=True,
+            )
+            return []
+
+        return []
 
 
 class DatabricksPythonConnectorEngineSpec(DatabricksDynamicBaseEngineSpec):
