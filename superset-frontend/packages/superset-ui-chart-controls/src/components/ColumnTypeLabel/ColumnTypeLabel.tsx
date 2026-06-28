@@ -22,6 +22,7 @@ import { t } from '@apache-superset/core/translation';
 import { css, styled } from '@apache-superset/core/theme';
 import { GenericDataType } from '@apache-superset/core/common';
 import {
+  CalculatorOutlined,
   ClockCircleOutlined,
   QuestionOutlined,
   FunctionOutlined,
@@ -31,7 +32,7 @@ import {
 } from '@ant-design/icons';
 import { Icons } from '@superset-ui/core/components';
 
-export type ColumnLabelExtendedType = 'expression' | 'metric' | '';
+export type ColumnLabelExtendedType = 'aggregate' | 'expression' | 'metric' | '';
 
 export type ColumnTypeLabelProps = {
   type?: ColumnLabelExtendedType | GenericDataType;
@@ -60,7 +61,9 @@ export function ColumnTypeLabel({ type }: ColumnTypeLabelProps) {
     <QuestionOutlined aria-label={t('unknown type icon')} />
   );
 
-  if (type === 'metric') {
+  if (type === 'aggregate') {
+    typeIcon = <CalculatorOutlined aria-label={t('aggregate type icon')} />;
+  } else if (type === 'metric') {
     typeIcon = <Icons.Sigma aria-label={t('metric type icon')} />;
   } else if (type === '' || type === 'expression') {
     typeIcon = <FunctionOutlined aria-label={t('function type icon')} />;
