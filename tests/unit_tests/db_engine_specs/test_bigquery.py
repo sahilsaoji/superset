@@ -1029,3 +1029,66 @@ def test_monkeypatch_handles_missing_bigquery_package() -> None:
     with mock.patch("builtins.__import__", side_effect=mock_import):
         # Should not raise — the except ImportError branch handles it
         _monkeypatch_bigquery_string_literal()
+
+
+def test_get_function_names() -> None:
+    """
+    Test get_function_names queries INFORMATION_SCHEMA.ROUTINES.
+    """
+    from superset.db_engine_specs.bigquery import BigQueryEngineSpec
+
+    database = mock.Mock()
+    database.url_object = make_url("bigquery://my_project")
+
+    inspector_mock = mock.Mock()
+    inspector_mock.default_schema_name = "my_dataset"
+    database.get_inspector.return_value.__enter__ = mock.Mock(
+        return_value=inspector_mock
+    )
+    database.get_inspector.return_value.__exit__ = mock.Mock(return_value=None)
+
+    cursor_mock = mock.Mock()
+    cursor_mock.fetchall.return_value = [
+        ("my_udf_1",),
+        ("my_udf_2",),
+    ]
+
+    connection_mock = mock.Mock()
+    connection_mock.cursor.return_value = cursor_mock
+    connection_mock.__enter__ = mock.Mock(return_value=connection_mock)
+    connection_mock.__exit__ = mock.Mock(return_value=None)
+
+    database.get_raw_connection.return_value = connection_mock
+
+    result = BigQueryEngineSpec.get_function_names(database=database)
+
+    assert result == ["my_udf_1", "my_udf_2"]
+
+    cursor_mock.execute.assert_called_once()
+    executed_query = cursor_mock.execute.call_args[0][0]
+    assert "INFORMATION_SCHEMA.ROUTINES" in executed_query
+    assert "routine_type = 'FUNCTION'" in executed_query
+    assert "my_project" in executed_query
+    assert "my_dataset" in executed_query
+
+
+def test_get_function_names_no_schema() -> None:
+    """
+    Test get_function_names returns empty list when no default schema.
+    """
+    from superset.db_engine_specs.bigquery import BigQueryEngineSpec
+
+    database = mock.Mock()
+    database.url_object = make_url("bigquery://my_project")
+
+    inspector_mock = mock.Mock()
+    inspector_mock.default_schema_name = None
+    database.get_inspector.return_value.__enter__ = mock.Mock(
+        return_value=inspector_mock
+    )
+    database.get_inspector.return_value.__exit__ = mock.Mock(return_value=None)
+
+    result = BigQueryEngineSpec.get_function_names(database=database)
+
+    assert result == []
+    database.get_raw_connection.assert_not_called()
