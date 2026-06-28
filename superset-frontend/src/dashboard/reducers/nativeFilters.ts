@@ -37,10 +37,6 @@ import {
 } from '@superset-ui/core';
 import { HYDRATE_DASHBOARD } from '../actions/hydrate';
 
-interface ExtendedNativeFiltersState extends NativeFiltersState {
-  hoveredChartCustomizationId?: string;
-}
-
 export function getInitialState({
   filterConfig,
   state: prevState,
@@ -48,9 +44,9 @@ export function getInitialState({
   filterConfig?: Array<
     Filter | Divider | ChartCustomization | ChartCustomizationDivider
   >;
-  state?: ExtendedNativeFiltersState;
-}): ExtendedNativeFiltersState {
-  const state: Partial<ExtendedNativeFiltersState> = {};
+  state?: NativeFiltersState;
+}): NativeFiltersState {
+  const state: Partial<NativeFiltersState> = {};
 
   if (filterConfig) {
     const filters = { ...prevState?.filters } as Record<
@@ -68,11 +64,11 @@ export function getInitialState({
 
   state.focusedFilterId = undefined;
   state.hoveredChartCustomizationId = undefined;
-  return state as ExtendedNativeFiltersState;
+  return state as NativeFiltersState;
 }
 
 function handleFilterChangesComplete(
-  state: ExtendedNativeFiltersState,
+  state: NativeFiltersState,
   filters: Array<
     Filter | Divider | ChartCustomization | ChartCustomizationDivider
   >,
@@ -99,11 +95,11 @@ function handleFilterChangesComplete(
   return {
     ...state,
     filters: newFilters,
-  } as ExtendedNativeFiltersState;
+  } as NativeFiltersState;
 }
 
 export default function nativeFilterReducer(
-  state: ExtendedNativeFiltersState = {
+  state: NativeFiltersState = {
     filters: {},
   },
   action: AnyFilterAction,
