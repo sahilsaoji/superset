@@ -293,6 +293,45 @@ class TrinoEngineSpec(PrestoBaseEngineSpec):
         return True
 
     @classmethod
+    @cache_manager.cache.memoize()
+    def get_function_names(cls, database: Database) -> list[str]:
+        """
+        Get a list of function names that are able to be called on the database.
+        Used for SQL Lab autocomplete.
+
+        :param database: The database to get functions for
+        :return: A list of function names usable in the database
+        """
+        show_functions_sql = "SHOW FUNCTIONS"
+        try:
+            df = database.get_df(show_functions_sql)
+            if "Function" in df:
+                return df["Function"].tolist()
+            columns = df.columns.values.tolist()
+            logger.error(
+                "Payload from `%s` has the incorrect format. "
+                "Expected column `%s`, found: %s.",
+                show_functions_sql,
+                "Function",
+                ", ".join(columns),
+                exc_info=True,
+            )
+            # if the results have a single column, use that
+            if len(columns) == 1:
+                return df[columns[0]].tolist()
+        except Exception as ex:  # pylint: disable=broad-except
+            logger.error(
+                "Query `%s` fire error %s. ",
+                show_functions_sql,
+                str(ex),
+                exc_info=True,
+            )
+            return []
+
+        # otherwise, return no function names to prevent errors
+        return []
+
+    @classmethod
     def get_tracking_url(cls, cursor: Cursor) -> str | None:
         try:
             return cursor.info_uri
