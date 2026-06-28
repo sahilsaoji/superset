@@ -32,6 +32,7 @@ export interface NativeFilterColumn {
 export interface NativeFilterScope {
   rootPath: string[];
   excluded: number[];
+  selectedLayers?: string[];
 }
 
 /** The target of a filter is the datasource/column being filtered */

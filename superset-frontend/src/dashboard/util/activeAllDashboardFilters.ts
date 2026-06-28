@@ -89,8 +89,7 @@ export const getAllActiveFilters = ({
 
   const hasLayerSelectionsInAnyFilter = Object.values(dataMask).some(
     ({ id: filterId }) => {
-      const selectedLayers = (nativeFilters?.[filterId]?.scope as any)
-        ?.selectedLayers;
+      const selectedLayers = nativeFilters?.[filterId]?.scope?.selectedLayers;
       return selectedLayers && selectedLayers.length > 0;
     },
   );
@@ -99,10 +98,8 @@ export const getAllActiveFilters = ({
   let masterExcluded: number[] = [];
   if (hasLayerSelectionsInAnyFilter) {
     Object.values(dataMask).forEach(({ id: filterId }) => {
-      const selectedLayers = (nativeFilters?.[filterId]?.scope as any)
-        ?.selectedLayers;
-      const excluded =
-        (nativeFilters?.[filterId]?.scope as any)?.excluded || [];
+      const selectedLayers = nativeFilters?.[filterId]?.scope?.selectedLayers;
+      const excluded = nativeFilters?.[filterId]?.scope?.excluded || [];
       if (selectedLayers && selectedLayers.length > 0) {
         masterSelectedLayers = selectedLayers;
         masterExcluded = excluded;
@@ -123,10 +120,8 @@ export const getAllActiveFilters = ({
     const filterType = nativeFilters?.[filterId]?.filterType;
     const targets = nativeFilters?.[filterId]?.targets;
 
-    let selectedLayers = (nativeFilters?.[filterId]?.scope as any)
-      ?.selectedLayers;
-    let excludedCharts =
-      (nativeFilters?.[filterId]?.scope as any)?.excluded || [];
+    let selectedLayers = nativeFilters?.[filterId]?.scope?.selectedLayers;
+    let excludedCharts = nativeFilters?.[filterId]?.scope?.excluded || [];
 
     if (
       hasLayerSelectionsInAnyFilter &&
